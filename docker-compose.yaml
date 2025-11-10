@@ -1,0 +1,78 @@
+version: '3.9'
+
+services:
+  # Banco de dados compartilhado
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: sqlserver
+    environment:
+      SA_PASSWORD: "Your_password123"
+      ACCEPT_EULA: "Y"
+    ports:
+      - "1433:1433"
+    volumes:
+      - sql_data:/var/opt/mssql
+    networks:
+      - insurance-net
+
+  # Microserviço de propostas
+  proposta-service:
+    build: ./PropostaService
+    container_name: proposta-service
+    ports:
+      - "5001:8080"
+    depends_on:
+      - sqlserver
+    environment:
+      - ASPNETCORE_URLS=http://+:8080
+      - ConnectionStrings__DefaultConnection=Server=sqlserver;Database=PropostaDb;User=sa;Password=Your_password123;TrustServerCertificate=True
+    networks:
+      - insurance-net
+
+  # Microserviço de contratação
+  contratacao-service:
+    build: ./ContratacaoService
+    container_name: contratacao-service
+    ports:
+      - "5002:8080"
+    depends_on:
+      - sqlserver
+      - proposta-service
+    environment:
+      - ASPNETCORE_URLS=http://+:8080
+      - ConnectionStrings__DefaultConnection=Server=sqlserver;Database=ContratacaoDb;User=sa;Password=Your_password123;TrustServerCertificate=True
+      - PropostaService__BaseUrl=http://proposta-service:8080/
+    networks:
+      - insurance-net
+
+  # Testes do PropostaService
+  proposta-tests:
+    build: ./Tests/PropostaService.Tests
+    container_name: proposta-tests
+    depends_on:
+      - sqlserver
+      - proposta-service
+    networks:
+      - insurance-net
+    environment:
+      - ConnectionStrings__DefaultConnection=Server=sqlserver;Database=PropostaDb;User=sa;Password=Your_password123;TrustServerCertificate=True
+
+  # Testes do ContratacaoService
+  contratacao-tests:
+    build: ./Tests/ContratacaoService.Tests
+    container_name: contratacao-tests
+    depends_on:
+      - sqlserver
+      - contratacao-service
+    networks:
+      - insurance-net
+    environment:
+      - ConnectionStrings__DefaultConnection=Server=sqlserver;Database=ContratacaoDb;User=sa;Password=Your_password123;TrustServerCertificate=True
+      - PropostaService__BaseUrl=http://proposta-service:8080/
+
+volumes:
+  sql_data:
+
+networks:
+  insurance-net:
+    driver: bridge

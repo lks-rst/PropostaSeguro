@@ -1,0 +1,274 @@
+﻿🛡️ Plataforma de Seguros — Microserviços em .NET 8 + Docker
+📋 Objetivo
+
+Este projeto implementa uma plataforma de seguros composta por dois microserviços independentes:
+
+PropostaService — responsável pela criação e gestão de propostas de seguro.
+
+ContratacaoService — responsável pela contratação de propostas aprovadas.
+
+Ambos seguem Arquitetura Hexagonal (Ports & Adapters) e princípios de DDD, SOLID e Clean Architecture, com persistência em SQL Server e containerização via Docker Compose.
+
+🧱 Estrutura do Projeto
+InsuranceSolution/
+├── PropostaService/
+│   ├── Domain/
+│   ├── Application/
+│   ├── Infrastructure/
+│   ├── Api/
+│   ├── Dockerfile
+│   └── appsettings.json
+│
+├── ContratacaoService/
+│   ├── Domain/
+│   ├── Application/
+│   ├── Infrastructure/
+│   ├── Api/
+│   ├── Dockerfile
+│   └── appsettings.json
+│
+├── Tests/
+│   ├── PropostaService.Tests/
+│   └── ContratacaoService.Tests/
+│
+├── docker-compose.yml
+├── .dockerignore
+└── README.md
+
+🧠 Arquitetura Geral
+🔹 Diagrama de Arquitetura Lógica
+flowchart LR
+    A[Cliente / Swagger / Postman] --> B[PropostaService API]
+    A --> C[ContratacaoService API]
+    B --> D[(SQL Server)]
+    C --> D
+    C -->|HTTP| B
+
+🔹 Diagrama de Infraestrutura (Containers e Rede Docker)
+graph TD
+    subgraph DockerNetwork["insurance-net (Docker Network)"]
+        SQL[(SQL Server Container)]
+        subgraph PropostaService["PropostaService Container"]
+            PSAPI["ASP.NET Core API (porta 5001)"]
+            PSAPI --> SQL
+        end
+        subgraph ContratacaoService["ContratacaoService Container"]
+            CSAPI["ASP.NET Core API (porta 5002)"]
+            CSAPI --> SQL
+            CSAPI -->|HTTP| PSAPI
+        end
+        subgraph Tests["Testes Automatizados"]
+            PSTests["PropostaService.Tests"]
+            CSTests["ContratacaoService.Tests"]
+            PSTests --> SQL
+            CSTests --> SQL
+            CSTests -->|HTTP| PSAPI
+        end
+    end
+    Client["Usuário / Swagger / Postman"] --> PSAPI
+    Client --> CSAPI
+
+
+💡 Os diagramas são escritos em Mermaid e renderizados automaticamente no GitHub ou VS Code.
+Para gerar imagens externas, use https://mermaid.live
+.
+
+🧩 Componentes Principais
+Componente	Responsabilidade	Comunicação
+PropostaService	CRUD de propostas, alteração de status	Exposto via API REST
+ContratacaoService	Criação de contratações (somente se proposta aprovada)	HTTP → PropostaService
+SQL Server	Armazenamento persistente	Acessado pelos dois microserviços
+Tests	Validação de comportamento	Acessa APIs e banco em ambiente de teste
+🧰 Tecnologias Utilizadas
+
+.NET 8 / C# 12
+
+Entity Framework Core
+
+SQL Server (Docker Container)
+
+Docker Compose
+
+xUnit + Moq + FluentAssertions
+
+Mermaid (diagramas)
+
+Arquitetura Hexagonal + DDD + SOLID + Clean Architecture
+
+⚙️ Execução com Docker
+🐳 Subir todos os containers
+
+Na raiz do projeto:
+
+docker compose up --build
+
+
+O comando:
+
+Cria a rede insurance-net
+
+Sobe o container SQL Server
+
+Sobe PropostaService (5001)
+
+Sobe ContratacaoService (5002)
+
+Cria os bancos de dados e executa scripts de seed
+
+🌐 Endpoints
+Serviço	Porta	Swagger	Descrição
+PropostaService	5001	http://localhost:5001/swagger
+	Gerencia propostas
+ContratacaoService	5002	http://localhost:5002/swagger
+	Efetiva contratações
+SQL Server	1433	—	Banco relacional
+💾 Banco de Dados
+
+Criado automaticamente.
+Configuração:
+
+Parâmetro	Valor
+Servidor	localhost,1433
+Usuário	sa
+Senha	Your_password123
+Bancos	PropostaDb / ContratacaoDb
+
+Para conectar via Azure Data Studio:
+
+Server: localhost,1433
+User: sa
+Password: Your_password123
+Database: PropostaDb
+
+💻 Execução Local (sem Docker)
+dotnet restore
+dotnet build
+dotnet run --project PropostaService
+dotnet run --project ContratacaoService
+
+
+Acesse:
+
+http://localhost:5001/swagger
+
+http://localhost:5002/swagger
+
+🧪 Testes Automatizados
+Local
+dotnet test
+
+Via Docker
+docker compose run proposta-tests
+docker compose run contratacao-tests
+
+
+Cobre:
+
+Domínio
+
+Aplicação
+
+Infraestrutura
+
+Integração com banco
+
+📬 Comunicação entre Microserviços
+
+O ContratacaoService consulta o PropostaService via HTTP interno na rede Docker:
+
+// ContratacaoService -> Startup.cs
+builder.Services.AddHttpClient<IPropostaApiClient, PropostaApiClient>(client =>
+{
+    client.BaseAddress = new Uri(builder.Configuration["PropostaService:BaseUrl"]);
+});
+
+
+appsettings.json
+
+{
+  "PropostaService": {
+    "BaseUrl": "http://proposta-service:8080/"
+  }
+}
+
+📄 docker-compose.yml (exemplo)
+version: '3.9'
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: sqlserver
+    environment:
+      SA_PASSWORD: "Your_password123"
+      ACCEPT_EULA: "Y"
+    ports:
+      - "1433:1433"
+    networks:
+      - insurance-net
+
+  proposta-service:
+    build: ./PropostaService
+    container_name: proposta-service
+    ports:
+      - "5001:8080"
+    depends_on:
+      - sqlserver
+    networks:
+      - insurance-net
+
+  contratacao-service:
+    build: ./ContratacaoService
+    container_name: contratacao-service
+    ports:
+      - "5002:8080"
+    depends_on:
+      - proposta-service
+      - sqlserver
+    networks:
+      - insurance-net
+
+networks:
+  insurance-net:
+    driver: bridge
+
+🪄 Criando Diagramas com Mermaid
+
+Use blocos de código Markdown com a tag mermaid.
+
+Exemplo 1 — Fluxo de Comunicação
+flowchart LR
+    Cliente --> PropostaService
+    Cliente --> ContratacaoService
+    ContratacaoService --> PropostaService
+
+Exemplo 2 — Infraestrutura Simplificada
+graph TD
+    SQL[(SQL Server)]
+    PropostaService --> SQL
+    ContratacaoService --> SQL
+    ContratacaoService --> PropostaService
+
+
+Gere ou visualize online em: https://mermaid.live
+
+🧭 Próximos Passos
+
+Health Checks (/health)
+
+Autenticação JWT
+
+Pipeline CI/CD (GitHub Actions)
+
+Monitoramento (Prometheus + Grafana)
+
+👨‍💻 Autor
+
+Seu Nome
+Desenvolvedor .NET | Arquitetura de Software | DDD & Microservices
+📧 seu.email@dominio.com
+
+🌐 LinkedIn / GitHub Profile
+
+🪪 Licença
+
+Projeto sob licença MIT — livre para uso e modificação.

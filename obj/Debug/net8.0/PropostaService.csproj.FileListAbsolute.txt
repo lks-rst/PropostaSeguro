@@ -1,0 +1,8 @@
+C:\Users\Lks_R\OneDrive\Documentos\GSR\PropostaService\obj\Debug\net8.0\PropostaService.csproj.AssemblyReference.cache
+C:\Users\Lks_R\OneDrive\Documentos\GSR\PropostaService\obj\Debug\net8.0\rpswa.dswa.cache.json
+C:\Users\Lks_R\OneDrive\Documentos\GSR\PropostaService\obj\Debug\net8.0\PropostaService.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\Lks_R\OneDrive\Documentos\GSR\PropostaService\obj\Debug\net8.0\PropostaService.AssemblyInfoInputs.cache
+C:\Users\Lks_R\OneDrive\Documentos\GSR\PropostaService\obj\Debug\net8.0\PropostaService.AssemblyInfo.cs
+C:\Users\Lks_R\OneDrive\Documentos\GSR\PropostaService\obj\Debug\net8.0\PropostaService.csproj.CoreCompileInputs.cache
+C:\Users\Lks_R\OneDrive\Documentos\GSR\PropostaService\obj\Debug\net8.0\PropostaService.MvcApplicationPartsAssemblyInfo.cs
+C:\Users\Lks_R\OneDrive\Documentos\GSR\PropostaService\obj\Debug\net8.0\PropostaService.MvcApplicationPartsAssemblyInfo.cache
